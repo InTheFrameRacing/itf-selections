@@ -58,6 +58,11 @@ select{background:var(--card2);color:var(--ink);border:1px solid var(--line);bor
 footer{margin-top:22px;padding:16px 4px 0;border-top:1px solid var(--line);color:var(--soft);font-size:12.5px}
 footer b{color:var(--ink)}a{color:var(--near)}
 #res.cut tr.more{display:none}.showall{margin:12px auto 0;display:block;border-color:var(--line);color:var(--ink)}
+.filt{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 14px}
+.seg3{display:flex;background:var(--card);border-radius:10px;padding:4px;gap:4px}
+.fb{font:700 12px Montserrat,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--soft);background:transparent;border:0;border-radius:7px;padding:8px 14px;cursor:pointer}
+.fb.on{background:var(--red);color:#fff}.fb:disabled{opacity:.35;cursor:not-allowed}
+.fl{color:var(--soft);font-size:12.5px}
 .view{display:none}.view.on{display:block}
 @media (max-width:600px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}.kv{font-size:21px}
 .sel{grid-template-columns:1fr auto;gap:6px 12px}.when{grid-column:1/-1;display:flex;gap:8px;align-items:baseline}.when b{display:inline;font-size:16px}
@@ -65,8 +70,8 @@ header{padding:14px 16px}header h1{font-size:18px}.tab{padding:7px 11px}}
 </style></head><body><div class="wrap">
 <header><div class="brand"><img class="logo" src="logo-white.png" alt="In The Frame"><h1>Selections</h1></div>
 <div class="tabs"><button class="tab on" data-v="today">Selections</button><button class="tab" data-v="record">Results</button></div></header>
-<div class="upd">Updated 18 Dec 2026, 10:07 · Record since 17 December 2026</div>
-<div class="kpis"><div class="kpi"><div class="kl">Total points</div><div class="kv ">0.00</div></div><div class="kpi"><div class="kl">Strike rate</div><div class="kv ">–</div></div><div class="kpi"><div class="kl">Placed (top 3)</div><div class="kv ">–</div></div><div class="kpi"><div class="kl">Avg SP</div><div class="kv ">–</div></div><div class="kpi"><div class="kl">Selections run</div><div class="kv ">0</div></div><div class="kpi"><div class="kl">Winners</div><div class="kv ">0</div></div></div>
+<div class="upd">Updated 18 Dec 2026, 10:12 · Record since 17 December 2026</div>
+<div class="kpis"><div class="kpi"><div class="kl">Total points</div><div class="kv " id="k0">0.00</div></div><div class="kpi"><div class="kl">Strike rate</div><div class="kv " id="k1">–</div></div><div class="kpi"><div class="kl">Placed (top 3)</div><div class="kv " id="k2">–</div></div><div class="kpi"><div class="kl">Avg SP</div><div class="kv " id="k3">–</div></div><div class="kpi"><div class="kl">Selections run</div><div class="kv " id="k4">0</div></div><div class="kpi"><div class="kl">Winners</div><div class="kv " id="k5">0</div></div></div>
 
 <section class="view on" id="v-today">
 <p class="intro">Horses picked by at least 2 of our data systems independently, from form, ratings and race conditions. Published the evening before racing, with every result kept on the record, winners and losers.</p>
@@ -76,10 +81,11 @@ header{padding:14px 16px}header h1{font-size:18px}.tab{padding:7px 11px}}
 </section>
 
 <section class="view" id="v-record">
+
 <div class="panel"><div class="ph"><h2>Points by date</h2><span class="cnt">running total</span></div><p class="empty">The chart starts once two race days have run.</p></div>
 <div class="grid2">
-<div class="panel"><h2>Won / placed / unplaced</h2><p class="empty">Nothing has run yet.</p></div>
-<div class="panel"><h2>Flat and jumps</h2><p class="empty">Nothing has run yet.</p></div>
+<div class="panel"><h2>Won / placed / unplaced</h2><div id="wlp"><p class="empty">Nothing has run yet.</p></div></div>
+<div class="panel"><h2>Flat and jumps</h2><div id="fj"><p class="empty">Nothing has run yet.</p></div></div>
 </div>
 <div class="panel" style="margin-top:14px"><div class="ph"><h2>Every selection</h2></div><p class="empty">Results appear here once the first selections have run.</p></div>
 <div class="panel"><h2>By month</h2><p class="empty">Nothing has run yet.</p></div>
@@ -91,17 +97,43 @@ header{padding:14px 16px}header h1{font-size:18px}.tab{padding:7px 11px}}
 </div>
 <script>
 (function(){
+var ready=false;
 var tabs=document.querySelectorAll('.tab');
 function show(v){tabs.forEach(function(t){t.classList.toggle('on',t.dataset.v===v)});
 document.querySelectorAll('.view').forEach(function(s){s.classList.toggle('on',s.id==='v-'+v)});
-try{localStorage.setItem('itf_view',v)}catch(e){}}
+try{localStorage.setItem('itf_view',v)}catch(e){}
+if(ready)render(v!=='record')}
 tabs.forEach(function(t){t.onclick=function(){show(t.dataset.v)}});
-try{var v=localStorage.getItem('itf_view');if(v)show(v)}catch(e){}
 var res=document.getElementById('res'),sa=document.getElementById('sa');
 function all(){if(res)res.classList.remove('cut');if(sa)sa.style.display='none'}
 if(sa)sa.onclick=all;
-var mf=document.getElementById('mf');
-if(mf)mf.onchange=function(){all();document.querySelectorAll('#res tbody tr').forEach(function(r){r.style.display=(!mf.value||r.dataset.m===mf.value)?'':'none'})};
+var D=[],FR=[[1, 5], [2, 9], [1, 4], [2, 7], [3, 10], [1, 3], [4, 11], [2, 5], [4, 9], [1, 2], [8, 15], [4, 7], [8, 13], [4, 6], [8, 11], [4, 5], [5, 6], [10, 11], [1, 1], [11, 10], [6, 5], [5, 4], [11, 8], [6, 4], [13, 8], [7, 4], [15, 8], [2, 1], [9, 4], [5, 2], [11, 4], [3, 1], [10, 3], [7, 2], [4, 1], [9, 2], [5, 1], [11, 2], [6, 1], [13, 2], [7, 1], [15, 2], [8, 1], [17, 2], [9, 1], [10, 1], [11, 1], [12, 1], [14, 1], [16, 1], [18, 1], [20, 1], [22, 1], [25, 1], [28, 1], [33, 1], [40, 1], [50, 1], [66, 1], [80, 1], [100, 1]];
+function fr(x){if(!x||x<=1)return '–';x-=1;var b=FR[0];FR.forEach(function(f){if(Math.abs(f[0]/f[1]-x)<Math.abs(b[0]/b[1]-x))b=f});return b[0]===b[1]?'Evs':b[0]+'/'+b[1]}
+function sg(x){return x>0.005?'pos':x<-0.005?'neg':''}
+function setk(i,v,c){var el=document.getElementById('k'+i);if(el){el.textContent=v;el.className='kv '+(c||'')}}
+var mode='all',fm=document.getElementById('fm'),fd=document.getElementById('fd'),flab=document.getElementById('flab');
+function stats(rows){var n=rows.length,w=0,p=0,pl=0,sp=0,ns=0;rows.forEach(function(r){if(r.c==='won')w++;else if(r.c==='near')p++;pl+=r.p;if(r.s){sp+=r.s;ns++}});
+return {n:n,w:w,p:p,pl:pl,sp:ns?sp/ns:0}}
+function render(overall){
+var key=overall?'':mode==='month'&&fm?fm.value:mode==='day'&&fd?fd.value:'';
+var rows=D.filter(function(r){return !key||r.d.indexOf(key)===0}),s=stats(rows);
+setk(0,s.n?(s.pl>=0?'+':'')+s.pl.toFixed(2):'0.00',sg(s.pl));setk(1,s.n?Math.round(100*s.w/s.n)+'%':'–');
+setk(2,s.n?Math.round(100*(s.w+s.p)/s.n)+'%':'–');setk(3,fr(s.sp));setk(4,String(s.n));setk(5,String(s.w));
+var u=s.n-s.w-s.p,wl=document.getElementById('wlp');
+if(wl)wl.innerHTML=s.n?'<div class="wlp">'+(s.w?'<div class="seg w" style="flex:'+s.w+'"></div>':'')+(s.p?'<div class="seg p" style="flex:'+s.p+'"></div>':'')+(u?'<div class="seg l" style="flex:'+u+'"></div>':'')+'</div><div class="wlpk"><span><i class="w"></i>Won '+s.w+'</span><span><i class="p"></i>2nd or 3rd '+s.p+'</span><span><i class="l"></i>Unplaced '+u+'</span></div>':'<p class="empty">Nothing ran.</p>';
+var fj=document.getElementById('fj'),g={};rows.forEach(function(r){(g[r.t]=g[r.t]||[]).push(r)});
+var ks=Object.keys(g).sort(function(a,b){return stats(g[b]).pl-stats(g[a]).pl});
+if(fj)fj.innerHTML=ks.length?'<table class="mini"><thead><tr><th></th><th>Ran</th><th>Won</th><th>Strike</th><th>Pts</th></tr></thead><tbody>'+ks.map(function(k){var t=stats(g[k]);return '<tr><td>'+k+'</td><td>'+t.n+'</td><td>'+t.w+'</td><td>'+Math.round(100*t.w/t.n)+'%</td><td class="'+sg(t.pl)+'">'+(t.pl>=0?'+':'')+t.pl.toFixed(2)+'</td></tr>'}).join('')+'</tbody></table>':'<p class="empty">Nothing ran.</p>';
+if(key)all();
+document.querySelectorAll('#res tbody tr').forEach(function(r){r.style.display=(!key||r.dataset.d.indexOf(key)===0)?'':'none'});
+if(flab)flab.textContent=!key?'All results since 17 December':'';
+}
+document.querySelectorAll('.fb').forEach(function(b){b.onclick=function(){if(b.disabled)return;mode=b.dataset.f;
+document.querySelectorAll('.fb').forEach(function(x){x.classList.toggle('on',x===b)});
+if(fm)fm.hidden=mode!=='month';if(fd)fd.hidden=mode!=='day';render()}});
+if(fm)fm.onchange=function(){render()};if(fd)fd.onchange=function(){render()};
+ready=true;
+try{var v=localStorage.getItem('itf_view');if(v)show(v)}catch(e){}
 var tb=document.querySelector('#res tbody'),dir={};
 document.querySelectorAll('#res th').forEach(function(th){th.onclick=function(){all();
 var k=+th.dataset.k;dir[k]=!dir[k];var rows=[].slice.call(tb.rows);
